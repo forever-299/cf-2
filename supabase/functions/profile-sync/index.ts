@@ -65,7 +65,9 @@ async function fetchCodeforces(handle: string) {
 }
 
 async function fetchLeetCode(handle: string) {
-  const res = await fetch("https://leetcode.com/api/user_profile/", {
+  // leetcode.com/api/user_profile/ sits behind a Cloudflare bot challenge for
+  // server-side callers; /graphql serves the same public profile data directly.
+  const res = await fetch("https://leetcode.com/graphql", {
     method: "POST",
     headers: { "Content-Type": "application/json", Referer: "https://leetcode.com" },
     body: JSON.stringify({

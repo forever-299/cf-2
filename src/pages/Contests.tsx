@@ -43,6 +43,15 @@ export default function Contests() {
     load();
   }, []);
 
+  // Auto-import the real Codeforces schedule the first time the Global tab is
+  // opened with nothing in it, so the integration surfaces without a manual click.
+  useEffect(() => {
+    if (tab === 'global' && !loading && !syncing && contests.every((c) => c.source !== 'codeforces') && !syncNote) {
+      syncGlobal();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, loading, contests.length]);
+
   const syncGlobal = async () => {
     setSyncing(true);
     setSyncNote('');

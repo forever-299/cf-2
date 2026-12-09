@@ -39,6 +39,15 @@ export default function ProblemLibrary() {
     load();
   }, []);
 
+  // Auto-pull from Codeforces once when the archive loads with nothing in it,
+  // so the Codeforces integration feeds the library without a manual click.
+  useEffect(() => {
+    if (!loading && problems.length === 0 && !syncing && !syncNote) {
+      syncCodeforces();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, problems.length]);
+
   const filtered = useMemo(() => {
     let list = problems.filter((p) => {
       if (search && !p.title.toLowerCase().includes(search.toLowerCase())) return false;

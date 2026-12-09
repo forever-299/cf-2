@@ -11,6 +11,7 @@ import {
   Calendar,
   TrendingUp,
   Swords,
+  Globe2,
 } from 'lucide-react';
 import {
   BarChart,
@@ -30,6 +31,13 @@ import { Spinner, EmptyState } from '@/components/States';
 import { Starfield } from '@/components/Starfield';
 import type { Battle, Contest, Problem, Submission } from '@/lib/types';
 
+interface ExternalProfileRow {
+  provider: string;
+  handle: string;
+  data: Record<string, unknown>;
+  synced_at: string;
+}
+
 export default function Dashboard() {
   const { profile, refresh, houses } = useUser();
   const theme = houseTheme(profile?.houses?.name);
@@ -41,6 +49,7 @@ export default function Dashboard() {
   const [weekly, setWeekly] = useState<{ day: string; count: number }[]>([]);
   const [myRank, setMyRank] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [external, setExternal] = useState<ExternalProfileRow[]>([]);
 
   useEffect(() => {
     if (!profile) return;
@@ -73,6 +82,10 @@ export default function Dashboard() {
           .neq('status', 'complete')
           .order('created_at', { ascending: false })
           .limit(3),
+        supabase
+          .from('external_profiles')
+          .select('provider, handle, data, synced_at')
+          .eq('profile_id', profile.id),
       ]);
 
       if (subsRes.data) {
@@ -86,6 +99,7 @@ export default function Dashboard() {
       }
       if (contestsRes.data) setUpcoming(contestsRes.data as Contest[]);
       if (battlesRes.data) setMyBattles(battlesRes.data as unknown as Battle[]);
+      if (extRes.data) setExternal(extRes.data as ExternalProfileRow[]);
 
       const counts = new Map<string, number>();
       for (const p of pointsRes.data ?? []) {
@@ -239,6 +253,54 @@ export default function Dashboard() {
                     </Link>
                   </>
                 )}
+              </div>
+
+              <div className="card p-6 flex flex-col">
+                <div className="flex items-center gap-2 mb-1">
+                  <Globe2 className="w-5 h-5 text-gold-400" />
+                  <h2 className="font-serif text-xl font-semibold text-gold-300">External profiles</h2>
+                </div>
+                <p className="text-xs text-slate-500 mb-4">
+                  Link Codeforces or LeetCode to show your real ratings on your student record
+                </p>
+                {external.length > 0 ? (
+                  <ul className="space-y-3 flex-1">
+                    {external.map((e) => (
+                      <li
+                        key={e.provider}
+                        className="p-3 rounded-lg border border-night-600/60 flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-slate-200 capitalize">{e.provider}</p>
+                          <p className="text-xs text-slate-500 truncate">
+                            {e.provider === 'codeforces'
+                              ? `Rating ${e.data.rating ?? '—'} · solved ${e.data.solvedUnique ?? '—'}`
+                              : `${e.data.total ?? 0} solved`}
+                          </p>
+                        </div>
+                        <a
+                          href={
+                            e.provider === 'codeforces'
+                              ? `https://codeforces.com/profile/${e.handle}`
+                              : `https://leetcode.com/${e.handle}/`
+                          }
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-xs text-gold-400 hover:text-gold-300 shrink-0"
+                        >
+                          {e.handle}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-slate-400 flex-1">
+                    No accounts linked yet. Pull your real rating and solved counts from Codeforces or LeetCode.
+                  </p>
+                )}
+                <Link to={`/profile/${profile.username}`} className="btn-secondary mt-4 w-full">
+                  {external.length > 0 ? 'Manage links' : 'Link an account'} <ArrowRight className="w-4 h-4" />
+                </Link>
               </div>
 
               <div className="card p-6 flex flex-col">
